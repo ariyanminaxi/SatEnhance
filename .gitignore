@@ -1,0 +1,13 @@
+# env
+.venv/
+
+# cache folders
+__pycache__/
+weights/
+data/
+outputs/
+.pytest_cache
+
+# files
+*.pth
+*.egg-info/
