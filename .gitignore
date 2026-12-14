@@ -10,4 +10,4 @@ outputs/
 
 # files
 *.pth
-*.egg-info/
+*.egg-info/ 
