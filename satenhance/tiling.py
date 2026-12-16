@@ -4,7 +4,7 @@ import numpy as np
 
 
 
-def calc_padd(length, tile, step):
+def calc_padd(length, tile, step): # helper function for split
     if length>tile: 
         n = ceil((length - tile ) / step) + 1
         padd = (n - 1) * step + tile

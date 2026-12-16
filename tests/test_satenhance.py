@@ -1,7 +1,8 @@
 from pathlib import Path
-import pytest, numpy as np
+import pytest, numpy as np, cv2
 from satenhance.config import Config
-from satenhance.tiling import split, calc_padd, stitch
+from satenhance.tiling import split, stitch
+from satenhance.filters import apply,FILTERS
 
 # config.py
 def test_max_overlap():
@@ -66,3 +67,26 @@ def test_stitch():
     tiles, positions, size = split(img, 256, 32)
     out = stitch(tiles, positions, size, 2)
     assert out.shape == (1400, 1000, 3)
+
+# filters.py
+def test_filters():
+    rng = np.random.default_rng(0)
+    img = rng.integers(0,256, size=(120, 90,3), dtype=np.uint8)
+    for _ , filt in FILTERS.items():
+        f_img = filt(img)
+        assert f_img.shape == (120, 90, 3)
+        assert f_img.dtype == np.uint8
+
+def test_apply_filter():
+    rng = np.random.default_rng(0)
+    img = rng.integers(0,256, size=(120, 90,3), dtype=np.uint8)
+    with pytest.raises(ValueError):
+        apply("nonsense", img)
+
+def test_BGR2GRAY():
+    rng = np.random.default_rng(0)
+    img = rng.integers(0,256, size=(120, 90,3), dtype=np.uint8)
+    f_img = apply('gray', img)
+    b, g, r = cv2.split(f_img)
+    assert np.array_equal(b,g)
+    assert np.array_equal(r,g)
