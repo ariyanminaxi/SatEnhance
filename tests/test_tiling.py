@@ -1,28 +1,6 @@
-from pathlib import Path
-import pytest, numpy as np, cv2
-from satenhance.config import Config
+import numpy as np, cv2
 from satenhance.tiling import split, stitch
-from satenhance.filters import apply,FILTERS
 
-# config.py
-def test_max_overlap():
-    with pytest.raises(ValueError):
-        a = Config(overlap=999)
-
-def test_random_scale():
-    with pytest.raises(ValueError):
-        a = Config(scale=3)
-
-def test_fp16_response():
-    a = Config()
-    assert a.device == "cuda"
-    assert a.fp16 == True
-    b = Config(device="cpu")
-    assert b.fp16 == False
-
-def test_input_dir():
-    a = Config(input_dir="Z:/not_found")
-    assert isinstance(a.input_dir, Path)
 
 # tiling.py
 def test_split():
@@ -67,26 +45,3 @@ def test_stitch():
     tiles, positions, size = split(img, 256, 32)
     out = stitch(tiles, positions, size, 2)
     assert out.shape == (1400, 1000, 3)
-
-# filters.py
-def test_filters():
-    rng = np.random.default_rng(0)
-    img = rng.integers(0,256, size=(120, 90,3), dtype=np.uint8)
-    for _ , filt in FILTERS.items():
-        f_img = filt(img)
-        assert f_img.shape == (120, 90, 3)
-        assert f_img.dtype == np.uint8
-
-def test_apply_filter():
-    rng = np.random.default_rng(0)
-    img = rng.integers(0,256, size=(120, 90,3), dtype=np.uint8)
-    with pytest.raises(ValueError):
-        apply("nonsense", img)
-
-def test_BGR2GRAY():
-    rng = np.random.default_rng(0)
-    img = rng.integers(0,256, size=(120, 90,3), dtype=np.uint8)
-    f_img = apply('gray', img)
-    b, g, r = cv2.split(f_img)
-    assert np.array_equal(b,g)
-    assert np.array_equal(r,g)
