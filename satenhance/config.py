@@ -13,8 +13,12 @@ class Config:
     filters: list = field(default_factory=list)
     
     def __post_init__(self):
-        import torch
-        torch.cuda.is_available()
+        try:
+            import torch
+            torch.cuda.is_available()
+        except ImportError:
+            print("torch module not found")
+        
         self.device = "cuda" if not self.device else self.device
         self.fp16 = False if self.device == "cpu" else self.fp16
         self.input_dir = Path(self.input_dir)
