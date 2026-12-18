@@ -10,7 +10,7 @@ def call_filters(func):
         s_time = time.perf_counter()
         result = func(img)
         e_time = time.perf_counter()
-        print(f"Time take for {func.__name__} filter:  {e_time-s_time}")
+        print(f"Time take for {func.__name__} filter:  {e_time-s_time:.4f} sec")
         return result
     return wrapper
 

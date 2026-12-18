@@ -23,3 +23,20 @@ class NoSR(Upscaler):
         dsize = (w * self.scale, h * self.scale)
         r_tile = cv2.resize(tile,dsize, interpolation=cv2.INTER_CUBIC)
         return r_tile
+
+class CountingNoSR(NoSR):
+    def __init__(self, scale):
+        super().__init__(scale)
+        self.load_calls = 0
+    
+    def load(self):
+        self.load_calls+=1
+        return super().load()
+
+class BadWidthNoSR(NoSR):
+    def __init__(self, scale):
+        super().__init__(scale)
+    
+    def upscale(self, tile):
+        result = super().upscale(tile)
+        return result[:, :-1]
