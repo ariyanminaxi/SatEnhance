@@ -1,7 +1,11 @@
+from ntpath import exists
+from pathlib import Path
 import numpy as np, pytest, cv2
+from satenhance import config
+from satenhance.loader import save_image
 from satenhance.pipeline import Pipeline
 from satenhance.config import Config
-from satenhance.sr import BadWidthNoSR, CountingNoSR, NoSR 
+from satenhance.sr import BadWidthNoSR, CountingNoSR, NoSR, Upscaler 
 
 def make_img(h, w):
     rng = np.random.default_rng(0)
@@ -18,6 +22,7 @@ def make_pipeline(filters, scale=2, up_scale=None):
 
     
 # pipeline.py
+#process_image()
 def test_process_image():
     img = make_img(300,200)
     cfg, ups = make_pipeline(["gray","clahe"])
@@ -100,3 +105,93 @@ def test_bonus_pipeline():
     int_result = results["enh"].astype(int)
     int_ref = ref.astype(int)
     assert np.abs(int_ref - int_result).mean() == 0.0
+
+#run_folder()
+def make_folder_pipeline(tmp_path, filters, images):
+    for name, dim in images.items():
+        save_image(tmp_path / "in" /name, make_img(dim[0],dim[1]))
+    cfg = Config(input_dir=tmp_path / "in", output_dir=tmp_path / "out" ,  filters=filters, device="cpu", scale=2)
+    return Pipeline(cfg, NoSR(2))
+
+def test_basic_run(tmp_path):
+    imgs = {
+        "a.png": (700,400),
+        "b.jpg": (700,400),
+        "c.tif": (700,400)
+        }
+    tmp_path / "in"
+    tmp_path / "out"
+    pipe = make_folder_pipeline(tmp_path, ["gray"], imgs).run_folder()
+    assert pipe["Images filtered"] == 3
+    assert tmp_path / "out" / "enh" / "a.png"
+    assert tmp_path / "out" / "enh" / "b.jpg"
+    assert tmp_path / "out" / "enh" / "c.tif"
+    assert tmp_path / "out" / "gray" / "a.png"
+    assert tmp_path / "out" / "gray" / "b.jpg"
+    assert tmp_path / "out" / "gray" / "c.tif"
+
+def test_second_run_skips_all(tmp_path):
+    imgs = {
+        "a.png": (700,400),
+        "b.jpg": (700,400),
+        }
+    Path(tmp_path / "in").mkdir(parents=True, exist_ok=True)
+    Path(tmp_path / "in" / "bad.png").write_text("not an image")
+    tmp_path / "out"
+    pipe = make_folder_pipeline(tmp_path, [], imgs).run_folder()
+    assert pipe["Images filtered"] == 2
+    assert pipe["Images skipped"] == 0
+    assert pipe["Images failed"][0][0] == "bad.png"
+    assert tmp_path / "out" / "enh" / "a.png"
+    assert tmp_path / "out" / "enh" / "b.jpg"
+    assert not Path(tmp_path / "out" / "enh" / "bad.png").exists()
+
+def test_ignores_non_images(tmp_path):
+    imgs = {
+        "a.png": (700,400),
+        "b.jpg": (700,400),
+        }
+    Path(tmp_path / "in").mkdir(parents=True, exist_ok=True)
+    Path(tmp_path / "in" / "notes.txt").write_text("not an image")
+    tmp_path / "out"
+    pipe = make_folder_pipeline(tmp_path, [], imgs).run_folder()
+    assert pipe["Images filtered"] == 2
+    assert pipe["Images skipped"] == 0
+    assert pipe["Images failed"] == []
+    assert tmp_path / "out" / "enh" / "a.png"
+    assert tmp_path / "out" / "enh" / "b.jpg"
+    assert not Path(tmp_path / "out" / "enh" / "notes.txt").exists()
+
+def test_uppercase_extension(tmp_path):
+    imgs = {
+        "SHOUT.PNG" : (700,400)
+    }
+    tmp_path / "in"
+    tmp_path / "out"
+    pipe = make_folder_pipeline(tmp_path, [], imgs).run_folder()
+    assert pipe["Images filtered"] == 1
+    assert tmp_path / "out" / "enh" / "SHOUT.PNG"
+
+def test_missing_input_folder(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        pipe = Pipeline(Config(input_dir=tmp_path / "in", filters=[]),NoSR(scale=2)).run_folder()
+
+def test_empty_folder(tmp_path):
+    Path(tmp_path / "in").mkdir(parents=True, exist_ok=True)
+    pipe = Pipeline(Config(input_dir=tmp_path / "in", filters=[]),NoSR(scale=2)).run_folder()
+    assert pipe["Images filtered"] == 0
+    assert pipe["Images skipped"] == 0
+    assert pipe["Images failed"] == []
+
+def test_partial_resume(tmp_path):
+    img = {
+        "a.png" : (700,400),
+        "b.png" : (700,400),
+        "c.png" : (700,400)
+    }
+    pipe = make_folder_pipeline(tmp_path, ["gray"], img)
+    pipe.run_folder()
+    Path(tmp_path / "out" / "gray" /"a.png").unlink()
+    result = pipe.run_folder()
+    assert result["Images filtered"] == 1
+    assert result["Images skipped"] == 2

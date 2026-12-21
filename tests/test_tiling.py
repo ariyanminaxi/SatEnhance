@@ -3,6 +3,7 @@ from satenhance.tiling import split, stitch
 
 
 # tiling.py
+# split()
 def test_split():
     rng = np.random.default_rng(0)
     img = rng.integers(0,256, size=(700,500,3), dtype=np.uint8)
@@ -20,6 +21,7 @@ def test_split():
     assert len(tiles) == 1
     assert tiles[0].shape == (256, 256, 3)
     
+# stitch()
 def test_stitch():
     rng = np.random.default_rng(0)
     # 700x500
