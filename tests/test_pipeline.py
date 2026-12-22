@@ -119,32 +119,31 @@ def test_basic_run(tmp_path):
         "b.jpg": (700,400),
         "c.tif": (700,400)
         }
-    tmp_path / "in"
-    tmp_path / "out"
     pipe = make_folder_pipeline(tmp_path, ["gray"], imgs).run_folder()
     assert pipe["Images filtered"] == 3
-    assert tmp_path / "out" / "enh" / "a.png"
-    assert tmp_path / "out" / "enh" / "b.jpg"
-    assert tmp_path / "out" / "enh" / "c.tif"
-    assert tmp_path / "out" / "gray" / "a.png"
-    assert tmp_path / "out" / "gray" / "b.jpg"
-    assert tmp_path / "out" / "gray" / "c.tif"
+    assert Path(tmp_path / "out" / "enh" / "a.png").exists()
+    assert Path(tmp_path / "out" / "enh" / "b.jpg").exists()
+    assert Path(tmp_path / "out" / "enh" / "c.tif").exists()
+    assert Path(tmp_path / "out" / "gray" / "a.png").exists()
+    assert Path(tmp_path / "out" / "gray" / "b.jpg").exists()
+    assert Path(tmp_path / "out" / "gray" / "c.tif").exists()
 
 def test_second_run_skips_all(tmp_path):
     imgs = {
         "a.png": (700,400),
         "b.jpg": (700,400),
         }
-    Path(tmp_path / "in").mkdir(parents=True, exist_ok=True)
-    Path(tmp_path / "in" / "bad.png").write_text("not an image")
-    tmp_path / "out"
-    pipe = make_folder_pipeline(tmp_path, [], imgs).run_folder()
-    assert pipe["Images filtered"] == 2
-    assert pipe["Images skipped"] == 0
-    assert pipe["Images failed"][0][0] == "bad.png"
-    assert tmp_path / "out" / "enh" / "a.png"
-    assert tmp_path / "out" / "enh" / "b.jpg"
-    assert not Path(tmp_path / "out" / "enh" / "bad.png").exists()
+    pipe = make_folder_pipeline(tmp_path, [], imgs)
+    result = pipe.run_folder()
+    assert result["Images filtered"] == 2
+    assert result["Images skipped"] == 0
+    assert Path(tmp_path / "out" / "enh" / "a.png").exists()
+    assert Path(tmp_path / "out" / "enh" / "b.jpg").exists()
+    result = pipe.run_folder()
+    assert result["Images filtered"] == 0
+    assert result["Images skipped"] == 2
+    assert result["Images failed"] == []
+    
 
 def test_ignores_non_images(tmp_path):
     imgs = {
@@ -153,24 +152,21 @@ def test_ignores_non_images(tmp_path):
         }
     Path(tmp_path / "in").mkdir(parents=True, exist_ok=True)
     Path(tmp_path / "in" / "notes.txt").write_text("not an image")
-    tmp_path / "out"
     pipe = make_folder_pipeline(tmp_path, [], imgs).run_folder()
     assert pipe["Images filtered"] == 2
     assert pipe["Images skipped"] == 0
     assert pipe["Images failed"] == []
-    assert tmp_path / "out" / "enh" / "a.png"
-    assert tmp_path / "out" / "enh" / "b.jpg"
+    assert Path(tmp_path / "out" / "enh" / "a.png").exists()
+    assert Path(tmp_path / "out" / "enh" / "b.jpg").exists()
     assert not Path(tmp_path / "out" / "enh" / "notes.txt").exists()
 
 def test_uppercase_extension(tmp_path):
     imgs = {
         "SHOUT.PNG" : (700,400)
     }
-    tmp_path / "in"
-    tmp_path / "out"
     pipe = make_folder_pipeline(tmp_path, [], imgs).run_folder()
     assert pipe["Images filtered"] == 1
-    assert tmp_path / "out" / "enh" / "SHOUT.PNG"
+    assert Path(tmp_path / "out" / "enh" / "SHOUT.PNG").exists()
 
 def test_missing_input_folder(tmp_path):
     with pytest.raises(FileNotFoundError):
@@ -190,8 +186,27 @@ def test_partial_resume(tmp_path):
         "c.png" : (700,400)
     }
     pipe = make_folder_pipeline(tmp_path, ["gray"], img)
-    pipe.run_folder()
+    result = pipe.run_folder()
+    assert result["Images filtered"] == 3
     Path(tmp_path / "out" / "gray" /"a.png").unlink()
     result = pipe.run_folder()
     assert result["Images filtered"] == 1
     assert result["Images skipped"] == 2
+    assert Path(tmp_path / "out" / "gray" / "a.png").exists()
+
+def test_logs_failed_file_name(tmp_path, caplog):
+    imgs = {
+        "a.png": (700,400),
+        "b.jpg": (700,400),
+        }
+    Path(tmp_path / "in").mkdir(parents=True, exist_ok=True)
+    Path(tmp_path / "in" / "bad.png").write_text("not an image")
+    pipe = make_folder_pipeline(tmp_path, [], imgs).run_folder()
+    assert pipe["Images filtered"] == 2
+    assert pipe["Images skipped"] == 0
+    assert pipe["Images failed"][0][0] == "bad.png"
+    assert Path(tmp_path / "out" / "enh" / "a.png").exists()
+    assert Path(tmp_path / "out" / "enh" / "b.jpg").exists()
+    assert not Path(tmp_path / "out" / "enh" / "bad.png").exists()
+    assert "bad.png" in caplog.text
+    assert "Failed to load and save" in caplog.text
