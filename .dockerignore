@@ -3,9 +3,6 @@
 
 # cache folders
 __pycache__/
-weights/
-data/
-outputs/
 *.egg-info/
 .git/
 .pytest_cache

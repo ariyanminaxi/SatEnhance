@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 from satenhance.config import Config
 from satenhance.pipeline import Pipeline
-from satenhance.sr import NoSR
+from satenhance.sr import NoSR, RealESRGAN
 
 def main():
     parse = argparse.ArgumentParser(description="SatEnhance")
@@ -10,9 +10,15 @@ def main():
     parse.add_argument("--filter", nargs="+", default=[], help="Filters to apply.")
     parse.add_argument("--scale", type=int, default=2, help="Upscaling factor")
     parse.add_argument("--device", type=str, default="cpu", help="Device to use for processing")
+    parse.add_argument("--model", type=str, default="NoSR", help="Pick a model to enhance image.")
     args = parse.parse_args()
     cfg = Config(input_dir=Path(args.path) / "input", output_dir=Path(args.path) / "output", filters=args.filter, scale=args.scale, device=args.device)
-    ups = NoSR(scale=args.scale)
+    if args.model == "NoSR":
+        ups = NoSR(scale=args.scale)
+    elif args.model == "RealESRGAN":
+        ups = RealESRGAN(scale=args.scale)
+    else:
+        raise ValueError("Wrong model chosen. Try again!!!")
     pipe = Pipeline(cfg, ups)
     result = pipe.run_folder()
     print("Images filtered: ", result["Images filtered"])
@@ -20,4 +26,7 @@ def main():
     print("Images failed: ", result["Images failed"])
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as e:
+        print(e)

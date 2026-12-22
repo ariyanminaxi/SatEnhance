@@ -40,3 +40,43 @@ class BadWidthNoSR(NoSR):
     def upscale(self, tile):
         result = super().upscale(tile)
         return result[:, :-1]
+
+class RealESRGAN(Upscaler):
+    
+    def __init__(self, scale, device, weights_path) -> None:
+        import torch
+        from basicsr.archs.rrdbnet_arch import RRDBNet
+        from realesrgan import RealESRGANer
+        self.RRDBNet = RRDBNet
+        self.torch = torch
+        self.RealESRGAN = RealESRGANer
+        self.scale = scale
+        self.device = device
+        self.weights_path = weights_path
+        super().__init__()
+        self.load()
+    
+    def load(self):
+        device = self.torch.device("cuda" if self.torch.cuda.is_available() else "cpu")
+        model = self.RRDBNet(
+            num_in_ch = 3,
+            num_out_ch = 3,
+            num_feat = 64,
+            num_block = 23,
+            num_grow_ch = 32,
+            scale = 2
+        )
+        self.upsampler = self.RealESRGAN(
+            scale = 2,
+            model_path = self.weights_path,
+            model = model,
+            tile = 512,
+            device = self.torch.device(self.device),
+            half = (device.type == "cuda")
+        )
+    
+    def upscale(self, tile):
+        img = cv2.cvtColor(tile, cv2.COLOR_RGB2BGR)
+        output, _ = self.upsampler.enhance(img, outscale=self.scale)
+        result = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)
+        return result
