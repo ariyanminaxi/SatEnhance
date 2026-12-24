@@ -1,4 +1,7 @@
 import cv2
+from pathlib import Path
+
+from cv2.typing import MatLike
 
 
 class Upscaler:
@@ -18,7 +21,7 @@ class NoSR(Upscaler):
     def load(self):
         pass
     
-    def upscale(self, tile):
+    def upscale(self, tile:MatLike):
         h, w = tile.shape[:2]
         dsize = (w * self.scale, h * self.scale)
         r_tile = cv2.resize(tile,dsize, interpolation=cv2.INTER_CUBIC)
@@ -52,7 +55,7 @@ class RealESRGAN(Upscaler):
         self.RealESRGAN = RealESRGANer
         self.scale = scale
         self.device = device
-        self.weights_path = weights_path
+        self.weights_path = str(weights_path)
         super().__init__()
         self.load()
     
@@ -75,7 +78,7 @@ class RealESRGAN(Upscaler):
             half = (device.type == "cuda")
         )
     
-    def upscale(self, tile):
+    def upscale(self, tile:MatLike):
         img = cv2.cvtColor(tile, cv2.COLOR_RGB2BGR)
         output, _ = self.upsampler.enhance(img, outscale=self.scale)
         result = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)

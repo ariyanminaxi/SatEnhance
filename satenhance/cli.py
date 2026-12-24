@@ -1,22 +1,24 @@
-import argparse
+import argparse, logging
 from pathlib import Path
 from satenhance.config import Config
 from satenhance.pipeline import Pipeline
 from satenhance.sr import NoSR, RealESRGAN
 
+logger = logging.getLogger(__name__)
 def main():
     parse = argparse.ArgumentParser(description="SatEnhance")
     parse.add_argument("path", help="Path to main project directory.")
     parse.add_argument("--filter", nargs="+", default=[], help="Filters to apply.")
     parse.add_argument("--scale", type=int, default=2, help="Upscaling factor")
     parse.add_argument("--device", type=str, default="cpu", help="Device to use for processing")
-    parse.add_argument("--model", type=str, default="NoSR", help="Pick a model to enhance image.")
+    parse.add_argument("--model", type=str, default="RealESRGAN", help="Pick a model to enhance image.")
     args = parse.parse_args()
     cfg = Config(input_dir=Path(args.path) / "input", output_dir=Path(args.path) / "output", filters=args.filter, scale=args.scale, device=args.device)
     if args.model == "NoSR":
+        logger.logging
         ups = NoSR(scale=args.scale)
     elif args.model == "RealESRGAN":
-        ups = RealESRGAN(scale=args.scale)
+        ups = RealESRGAN(scale=args.scale, device=args.device, weights_path="weights/RealESRGAN_x2plus.pth")
     else:
         raise ValueError("Wrong model chosen. Try again!!!")
     pipe = Pipeline(cfg, ups)
