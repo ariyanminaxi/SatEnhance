@@ -12,3 +12,5 @@ outputs/
 *.pth
 *.egg-info/ 
 check_sr.py
+input/
+output/
