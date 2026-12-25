@@ -15,13 +15,15 @@ def main():
     args = parse.parse_args()
     cfg = Config(input_dir=Path(args.path) / "input", output_dir=Path(args.path) / "output", filters=args.filter, scale=args.scale, device=args.device)
     if args.model == "NoSR":
-        logger.logging
+        logger.info("Using NoSR to upscale")
         ups = NoSR(scale=args.scale)
     elif args.model == "RealESRGAN":
+        logger.info("Using RealESRGAN to upscale")
         ups = RealESRGAN(scale=args.scale, device=args.device, weights_path="weights/RealESRGAN_x2plus.pth")
     else:
         raise ValueError("Wrong model chosen. Try again!!!")
     pipe = Pipeline(cfg, ups)
+    logger.info("Processing started!!!")
     result = pipe.run_folder()
     print("Images filtered: ", result["Images filtered"])
     print("Images skipped: ", result["Images skipped"])

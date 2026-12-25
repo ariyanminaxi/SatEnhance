@@ -42,8 +42,8 @@ class metric:
                 "sr_ssim" : sr_score[1]
                 })
         return result
-
-    def score(self, original, result) -> tuple:
+    @staticmethod
+    def score(original, result) -> tuple:
         psnr = peak_signal_noise_ratio(original, result, data_range=255)
         ssim = structural_similarity(original, result, data_range=255, channel_axis=2)
         # print(f"PSNR: {psnr:.2f} dB, SSIM: {ssim:.4f}")
@@ -62,6 +62,8 @@ class metric:
             avg = {k: sum(r[k] for r in result) / len(result) for k in ("bi_psnr", "bi_ssim", "sr_psnr", "sr_ssim")}
             print("-" * 74)
             print(f"{'Avg':<26}{avg['bi_psnr']:>12.2f}{avg['bi_ssim']:>12.4f}{avg['sr_psnr']:>12.2f}{avg['sr_ssim']:>12.4f}")
+
+            
 if __name__ == "__main__":
     parse = argparse.ArgumentParser("metrics")
     parse.add_argument("--path", type= str, help="Path for the image")
