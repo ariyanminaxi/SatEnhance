@@ -1,13 +1,17 @@
-import math as m, requests, numpy as np, cv2
+import math as m, requests, numpy as np, cv2, hashlib, logging
+from pathlib import Path
 
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 URL = "https://api.openaerialmap.org/meta"
+hasher = hashlib.sha256()
 def tile_index(lat, lon, zoom):
     n = 2 ** zoom
     x = m.floor((lon + 180) / 360 * n)
     y = m.floor((1 - m.asinh(m.tan(m.radians(lat))) / m.pi) / 2 * n)
     return (x, y)
 
-def find_image(lat, lon):
+def find_image(lat:float, lon:float) -> dict:
     d = 0.002
     min_lon = lon - d
     max_lon = lon + d
@@ -28,12 +32,13 @@ def find_image(lat, lon):
     valid_tms = []
     for item in result:
         tms = item.get("properties", {}).get("tms")
+        logger.info(f"License: {template.get("properties", {}).get("license")}")
         if tms:
             valid_tms.append(item)
     if not valid_tms:
         raise ValueError("No Imagery at this location")
     best = min(valid_tms, key=lambda item : item.get("gsd") or float("inf"))
-    template = best["properties"]["tms"]
+    template = best
     return template 
 
 def fetch(template, lat: float, lon: float, zoom, grid=4):
@@ -44,7 +49,7 @@ def fetch(template, lat: float, lon: float, zoom, grid=4):
         for col in range(grid):
             x = cx - grid//2 + col
             y = cy - grid//2 + row
-            url = template.replace("{z}", str(zoom)).replace("{x}", str(x)).replace("{y}", str(y))
+            url = template["properties"]["tms"].replace("{z}", str(zoom)).replace("{x}", str(x)).replace("{y}", str(y))
             try:
                 response = requests.get(url, timeout=30)
                 response.raise_for_status()
@@ -63,4 +68,11 @@ def fetch(template, lat: float, lon: float, zoom, grid=4):
 if __name__ == "__main__":
     lat = -0.977484; lon = -80.421768
     canvas = fetch(find_image(lat, lon), lat, lon, 19)
-    print(cv2.imwrite("input/test_tile.png", canvas))
+    path = Path("input/")
+    name = "test_tile.png"
+    if (path / name).exists():
+        hasher.update(canvas.tobytes())
+        file_hash = hasher.hexdigest()
+        fpath = path / f"{Path(name).stem}_{file_hash[:4]}.png"
+    fpath = path / name
+    print(cv2.imwrite(fpath, canvas))

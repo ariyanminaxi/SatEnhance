@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 class Pipeline:
     def __init__(self, config, upscaler):
         self.config = config
@@ -34,8 +35,12 @@ class Pipeline:
     
     def run_folder(self) -> dict:
         path = Path(self.config.input_dir)
-        done =0
-        skipped =0
+        logger.info(f"Input directory: {path}")
+        logger.info(f"Absolute path: {path.resolve()}")
+        logger.info(f"Exists: {path.exists()}")
+        logger.info(f"Is directory: {path.is_dir()}")
+        done = 0
+        skipped = 0
         failed = []
         if not path.exists():
             raise FileNotFoundError("File not found.")
@@ -65,5 +70,5 @@ class Pipeline:
             "Images skipped":skipped,
             "Images failed":failed
             }
-        logger.info(summary)
+        #logger.info(summary)
         return summary

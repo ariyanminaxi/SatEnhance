@@ -1,7 +1,7 @@
 import requests, argparse
 
 URL = "https://nominatim.openstreetmap.org/search"
-def geocode(name):
+def geocode(name: str) -> tuple:
     if not name.strip():
         raise ValueError(f"{name} is not proper location.")
     param = {
