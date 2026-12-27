@@ -44,7 +44,6 @@ def main(out_path: str, location: str= "", lat: float=0.0, lon: float=0.0):
     logger.info(" ")
     logger.info("-"*74)
     logger.info(f"Provider: {template.get('provider')}")
-    logger.info(f"License: {template.get('license')}")
     logger.info(f"Saved path: {fpath}")
     logger.info(" ")
 

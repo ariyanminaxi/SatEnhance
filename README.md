@@ -69,13 +69,13 @@ Results are written to `output/enh/` and to one folder per filter, such as `outp
 
 ## Fetching imagery
 
-Look up a place:
+Fetch imagery for a place by name:
 
 ```bash
 python tools/fetch.py "Name of the place" --out input
 ```
-- Fetch imagery for a place by name:
-    `tools/imagery.py` provides `find_image` and `fetch`, which download a 1024 x 1024 tile mosaic from OpenAerialMap. Coverage is patchy, so many locations have no imagery.
+
+`tools/imagery.py` provides `find_image` and `fetch`, which download a 1024 x 1024 tile mosaic from OpenAerialMap. Coverage is patchy, so many locations have no imagery.
 
 ## Evaluation
 

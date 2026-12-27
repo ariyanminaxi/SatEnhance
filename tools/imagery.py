@@ -32,7 +32,6 @@ def find_image(lat:float, lon:float) -> dict:
     valid_tms = []
     for item in result:
         tms = item.get("properties", {}).get("tms")
-        logger.info(f"License: {template.get("properties", {}).get("license")}")
         if tms:
             valid_tms.append(item)
     if not valid_tms:
@@ -45,6 +44,7 @@ def fetch(template, lat: float, lon: float, zoom, grid=4):
     cx, cy = tile_index(lat, lon, zoom)
     canvas = np.zeros(shape=(grid*256, grid*256, 3), dtype=np.uint8)
     found = 0
+    logger.info(f"License: {template.get('properties', {}).get('license')}")
     for row in range(grid):
         for col in range(grid):
             x = cx - grid//2 + col

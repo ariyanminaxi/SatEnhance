@@ -24,7 +24,7 @@ class metric:
             if org_img_0 is  None:
                 print(f"Skipped unreadable file: {file.name}")
                 continue
-            org_img = cv2.cvtColor(org_img_0, cv2.COLOR_BGR2RGB)
+            org_img = org_img_0
             th, tw = org_img.shape[:2]
             org_img = org_img[:th-th % 2, :tw-tw%2]
             shrinked_img = cv2.resize(org_img, (tw // 2, th // 2), interpolation=cv2.INTER_AREA)

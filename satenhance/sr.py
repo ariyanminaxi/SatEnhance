@@ -79,7 +79,5 @@ class RealESRGAN(Upscaler):
         )
     
     def upscale(self, tile:MatLike):
-        img = cv2.cvtColor(tile, cv2.COLOR_RGB2BGR)
-        output, _ = self.upsampler.enhance(img, outscale=self.scale)
-        result = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)
-        return result
+        output, _ = self.upsampler.enhance(tile, outscale=self.scale)
+        return output
